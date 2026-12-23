@@ -14,23 +14,34 @@ if (!fs.existsSync(readmeDotMd)) {
   readmeDotMd = path.join(__dirname, 'README.md');
 }
 
-// create zip file of dist folder
+function addIfExists(zip, name, filePath) {
+  if (fs.existsSync(filePath)) {
+    zip.file(name, fs.readFileSync(filePath));
+  } else {
+    console.warn(`Skipping missing file: ${path.basename(filePath)}`);
+  }
+}
 
+// create zip file of dist folder
 const zip = new jszip();
 
-zip.file('icon.png', fs.readFileSync(iconFile));
-zip.file('plugin.json', fs.readFileSync(pluginJSON));
-zip.file('LICENSE', fs.readFileSync(licenseFile));
-zip.file('NOTICE', fs.readFileSync(noticeFile));
+addIfExists(zip, 'icon.png', iconFile);
+addIfExists(zip, 'plugin.json', pluginJSON);
+addIfExists(zip, 'LICENSE', licenseFile);
+addIfExists(zip, 'NOTICE', noticeFile);
 
-if (readmeDotMd) {
-  zip.file("readme.md", fs.readFileSync(readmeDotMd));
+if (readmeDotMd && fs.existsSync(readmeDotMd)) {
+  zip.file('readme.md', fs.readFileSync(readmeDotMd));
 }
-if (changelogDotMd) {
-  zip.file("changelogs.md", fs.readFileSync(changelogDotMd));
+if (changelogDotMd && fs.existsSync(changelogDotMd)) {
+  zip.file('changelogs.md', fs.readFileSync(changelogDotMd));
 }
 
-loadFile('', distFolder);
+if (fs.existsSync(distFolder)) {
+  loadFile('', distFolder);
+} else {
+  console.warn('Skipping missing dist folder.');
+}
 
 zip
   .generateNodeStream({ type: 'nodebuffer', streamFiles: true })
@@ -42,7 +53,6 @@ zip
 function loadFile(root, folder) {
   const distFiles = fs.readdirSync(folder);
   distFiles.forEach((file) => {
-
     const stat = fs.statSync(path.join(folder, file));
 
     if (stat.isDirectory()) {

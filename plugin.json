@@ -1,16 +1,22 @@
 {
+  "$schema": "https://acode.app/schema/plugin/v0.1.0.json",
   "id": "com.nandubit.acode.minimap",
   "name": "MiniMap",
-  "main": "dist/main.js",
+  "main": "main.js",
   "version": "1.0.0",
-  "readme": "readme.md",
   "icon": "icon.png",
-  "license": "MIT",
   "files": [],
-  "keywords": ["MiniMap", "vscode", "file preview", "codemap", "mini map"],
-  "price": 0,
   "minVersionCode": 290,
+  "license": "MIT",
   "changelogs": "changelogs.md",
+  "keywords": [
+    "MiniMap",
+    "minimap",
+    "preview",
+    "code map",
+    "editor"
+  ],
+  "price": 0,
   "author": {
     "name": "NanduBit",
     "email": "nandufrlol@gmail.com",

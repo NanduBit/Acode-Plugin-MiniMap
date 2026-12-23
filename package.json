@@ -1,18 +1,29 @@
 {
   "name": "acode-plugin-minimap",
   "version": "1.0.0",
-  "description": "A Acode Editor Plugin to Display a Small MiniMap of the Entire Fire Just Like in VScode.",
-  "license": "MIT",
+  "description": "Acode editor plugin that shows a minimap preview of the current file.",
+  "main": "dist/main.js",
+  "repository": "https://github.com/NanduBit/Acode-Plugin-MiniMap",
   "author": {
     "name": "NanduBit",
     "email": "nandufrlol@gmail.com",
     "url": "https://github.com/NanduBit"
   },
-  "type": "commonjs",
-  "main": "dist/main.js",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "acode-plugin-types": "^1.12.4",
+    "esbuild": "^0.28.0",
+    "esbuild-sass-plugin": "^3.7.0",
+    "jszip": "^3.10.1",
+    "typescript": "^6.0.3"
+  },
   "scripts": {
     "dev": "node esbuild.config.mjs --serve",
     "build": "tsc --noEmit && node esbuild.config.mjs",
     "clean": "node scripts/clean.js"
-  }
+  },
+  "browserslist": [
+    "> 0.25%, not dead"
+  ]
 }

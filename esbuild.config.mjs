@@ -53,7 +53,7 @@ let buildConfig = {
   logLevel: "info",
   color: true,
   outdir: "dist",
-  plugins: [codemirrorExternalPlugin, zipPlugin, sassPlugin()],
+  plugins: [codemirrorExternalPlugin, zipPlugin, sassPlugin({ type: "css-text" })],
   resolveExtensions: ['.ts', '.d.ts']
 };
 
