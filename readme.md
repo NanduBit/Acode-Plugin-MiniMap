@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.png" width="150" alt="MiniMap logo">
+<img src="icon.png" width="100" alt="MiniMap logo">
 
 # MiniMap for Acode
 
@@ -13,6 +13,8 @@
 
 [Screenshots](#screenshots) • [Features](#features) • [Requirements](#requirements) • [Installation](#installation) • [Settings](#settings) • [Contributing](#contributing)
 
+<img alt="View Count" src="https://count.getloli.com/@git-acode-minimap-nandubit?theme=booru-lewd&padding=5&offset=0&align=top&scale=1&pixelated=1&darkmode=auto" width="40%">
+
 </div>
 
 ## Screenshots
@@ -24,12 +26,31 @@
 
 <div align="center">
 
-<!-- Add your screenshots to the screenshots/ folder in the repo -->
-<img src="screenshots/screenshot-1.png" width="85%" alt="MiniMap Screenshot 1">
+<img src="https://i.ibb.co/dwVH78Nm/Screenshot-20261223-163450-Acode.jpg" width="85%" alt="MiniMap Screenshot 1">
 
 <br><br>
 
-<img src="screenshots/screenshot-2.png" width="85%" alt="MiniMap Screenshot 2">
+<img src="https://i.ibb.co/W4wZtdT2/Screenshot-20261223-163435-Acode.jpg" width="85%" alt="MiniMap Screenshot 2">
+
+<br><br>
+
+<img src="https://i.ibb.co/CxRv5QW/Screenshot-20261223-163416-Acode.jpg" width="85%" alt="MiniMap Screenshot 3">
+
+<br><br>
+
+<img src="https://i.ibb.co/S4JQSvRz/Screenshot-20261223-163404-Acode.jpg" width="85%" alt="MiniMap Screenshot 4">
+
+<br><br>
+
+<img src="https://i.ibb.co/C3QJPB28/Screenshot-20261223-163334-Acode.jpg" width="85%" alt="MiniMap Screenshot 5">
+
+<br><br>
+
+<img src="https://i.ibb.co/Z601pPBn/Screenshot-20261223-163314-Acode.jpg" width="85%" alt="MiniMap Screenshot 6">
+
+<br><br>
+
+<img src="https://i.ibb.co/4ZTggCTR/Screenshot-20261223-163246-Acode.jpg" width="85%" alt="MiniMap Screenshot 7">
 
 </div>
 
