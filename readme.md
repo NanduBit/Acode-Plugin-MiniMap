@@ -88,7 +88,7 @@ This project is licensed under the MIT License. See the [`LICENSE`](LICENSE) fil
 
 - **Email:** nandufrlol@gmail.com
 
-Maintained by [@NanduBit](https://github.com/NanduBit)
+- Maintained by [@NanduBit](https://github.com/NanduBit)
 
 ---
 
