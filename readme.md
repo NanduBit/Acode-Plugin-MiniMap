@@ -4,8 +4,8 @@
 
 # MiniMap for Acode
 
-![Version](https://img.shields.io/github/v/release/NanduBit/Acode-Plugin-MiniMap?style=flat)
-![License](https://img.shields.io/github/license/NanduBit/Acode-Plugin-MiniMap?style=flat)
+![Version](https://img.shields.io/github/v/release/NanduBit/Acode-Plugin-MiniMap)
+![License](https://img.shields.io/github/license/NanduBit/Acode-Plugin-MiniMap)
 [![Built with Acode](https://img.shields.io/badge/Built_with-Acode-orange?style=flat)](https://acode.app)
 [![Build with OpenCode](https://img.shields.io/badge/Build_with-OpenCode-black?style=flat)](https://opencode.ai)
 
