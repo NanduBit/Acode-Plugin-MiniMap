@@ -1,63 +1,99 @@
+<div align="center">
+
+<img src="icon.png" width="150" alt="MiniMap logo">
+
 # MiniMap for Acode
 
-Acode editor plugin that shows a minimap preview of the current file, similar to VS Code's minimap.
+![Version](https://img.shields.io/github/v/release/NanduBit/Acode-Plugin-MiniMap?style=flat)
+![License](https://img.shields.io/github/license/NanduBit/Acode-Plugin-MiniMap?style=flat)
+[![Built with Acode](https://img.shields.io/badge/Built_with-Acode-orange?style=flat)](https://acode.app)
+[![Build with OpenCode](https://img.shields.io/badge/Build_with-OpenCode-black?style=flat)](https://opencode.ai)
+
+**A code minimap for the Acode editor, showing a scaled-down preview of the file you're editing.**
+
+[Screenshots](#screenshots) • [Features](#features) • [Requirements](#requirements) • [Installation](#installation) • [Settings](#settings) • [Contributing](#contributing)
+
+</div>
+
+## Screenshots
+
+<details>
+<summary>📸 View Screenshots</summary>
+
+<br>
+
+<div align="center">
+
+<!-- Add your screenshots to the screenshots/ folder in the repo -->
+<img src="screenshots/screenshot-1.png" width="85%" alt="MiniMap Screenshot 1">
+
+<br><br>
+
+<img src="screenshots/screenshot-2.png" width="85%" alt="MiniMap Screenshot 2">
+
+</div>
+
+</details>
 
 ## Features
 
-- Minimap preview for the active editor file (base scaffold).
+- **Minimap preview** of the active file, shown as an overlay in the top-right corner by default
+- **Tap and drag** on the minimap to scroll the editor
+- **Four corner positions** to place the minimap
+- **Two render styles:** simplified blocks or actual tiny code text
+- **Works with Acode's editors**, including both Ace and CodeMirror
+- **Theme-aware colors** learned from the editor's syntax highlighting
+- **Reattaches automatically** when Acode's editor changes, with retry logic
 
-## Development
+## Requirements
 
-Install dependencies:
+- Acode app version code 290 or newer (`minVersionCode` in `plugin.json`)
 
-```bash
-npm install
-```
+## Installation
 
-Build the plugin:
+1. Get the `plugin.zip` file for MiniMap
+2. Open **Settings** in Acode
+3. Select **Plugins**
+4. Choose install from local file or source
+5. Select the `plugin.zip` file
+6. Restart Acode
 
-```bash
-npm run build
-```
+## Settings
 
-This compiles TypeScript, bundles assets into `dist/`, and packages `plugin.zip`.
+All settings are under the MiniMap plugin in Acode's plugin settings.
 
-Development watch/serve mode:
+| Setting | Key | Options | Default | Description |
+| --- | --- | --- | --- | --- |
+| Minimap position | `position` | Top right (`top-right`), Bottom right (`bottom-right`), Top left (`top-left`), Bottom left (`bottom-left`) | Top right | Choose where the minimap appears in the editor. |
+| Minimap style | `renderMode` | Simplified blocks (`blocks`), Actual code (tiny) (`text`) | Simplified blocks | Show simplified blocks or actual tiny code text. |
+| Horizontal offset (px) | `offsetX` | 0 to 200 | 15 | Move the minimap left or right from the selected corner. |
+| Vertical offset (px) | `offsetY` | 0 to 200 | 0 | Move the minimap up or down from the selected corner. |
+| Minimap size (%) | `size` | 50 to 200 | 100 | Scale the minimap size. |
+| Show minimap | `visibilityMode` | Always visible (`always`), Toggle with side button (`button`) | Always visible | Always show the minimap, or toggle it with the side button. |
+| Smart theme colour detection | `smartThemeDetection` | On (`true`), Off (`false`) | On | Predict colours for unknown syntax elements based on known theme colours. When enabled, the minimap learns colours from visible tokens and applies them to similar elements. |
 
-```bash
-npm run dev
-```
+## Changelog
 
-Clean build artifacts:
+See [changelogs.md](changelogs.md) for the full release history.
 
-```bash
-npm run clean
-```
+## Contributing
 
-## Project Structure
-
-```text
-.
-├── dist/                 # Build output (generated)
-├── scripts/              # Helper scripts
-├── src/                  # Plugin source code
-│   ├── main.ts           # Plugin entry point
-│   └── styles.scss       # Plugin styles
-├── typings/              # Local type declarations
-├── esbuild.config.mjs    # Build configuration
-├── pack-zip.js           # Plugin packaging script
-├── plugin.json           # Acode plugin manifest
-├── tsconfig.json         # TypeScript configuration
-└── package.json
-```
-
-## Installation (Acode)
-
-1. Open **Settings**.
-2. Select **Plugins**.
-3. Choose install from local file/source as needed.
-4. Install the generated `plugin.zip`.
+Contributions are welcome. Feel free to open a pull request!
 
 ## License
 
-MIT
+This project is licensed under the MIT License. See the [`LICENSE`](LICENSE) file.
+
+## Support
+
+- **Email:** nandufrlol@gmail.com
+
+Maintained by [@NanduBit](https://github.com/NanduBit)
+
+---
+
+<div align="center">
+
+_Happy coding ✨_
+
+</div>
