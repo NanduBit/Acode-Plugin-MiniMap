@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.png" width="100" alt="MiniMap logo">
+<img src="https://i.ibb.co/ccPLbTxM/icon.png" width="100" alt="MiniMap logo">
 
 # MiniMap for Acode
 
