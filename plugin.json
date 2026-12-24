@@ -3,7 +3,7 @@
   "id": "com.nandubit.acode.minimap",
   "name": "MiniMap",
   "main": "main.js",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "icon": "icon.png",
   "files": [],
   "minVersionCode": 290,

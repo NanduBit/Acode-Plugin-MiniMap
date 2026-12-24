@@ -90,8 +90,7 @@ All settings are under the MiniMap plugin in Acode's plugin settings.
 | Horizontal offset (px) | `offsetX` | 0 to 200 | 15 | Move the minimap left or right from the selected corner. |
 | Vertical offset (px) | `offsetY` | 0 to 200 | 0 | Move the minimap up or down from the selected corner. |
 | Minimap size (%) | `size` | 50 to 200 | 100 | Scale the minimap size. |
-| Show minimap | `visibilityMode` | Always visible (`always`), Toggle with side button (`button`) | Always visible | Always show the minimap, or toggle it with the side button. |
-| Smart theme colour detection | `smartThemeDetection` | On (`true`), Off (`false`) | On | Predict colours for unknown syntax elements based on known theme colours. When enabled, the minimap learns colours from visible tokens and applies them to similar elements. |
+| Show minimap | `visibilityMode` | Always visible (`always`), Toggle with side button (`button`) | Toggle with side button | Always show the minimap, or toggle it with the side button. |
 
 ## Changelog
 

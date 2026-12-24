@@ -15,7 +15,6 @@ interface MiniMapSettings {
   offsetY: number;
   size: number; // percent
   visibilityMode: MinimapVisibilityMode;
-  smartThemeDetection: boolean;
 }
 
 const DEFAULT_SETTINGS: MiniMapSettings = {
@@ -24,8 +23,7 @@ const DEFAULT_SETTINGS: MiniMapSettings = {
   offsetX: 15,
   offsetY: 0,
   size: 100,
-  visibilityMode: 'always',
-  smartThemeDetection: true
+  visibilityMode: 'button'
 };
 
 type AnyEditor = any;
@@ -72,21 +70,14 @@ class MiniMap {
   private lastDocLines = -1;
   private parseBudgetMs = 0;
 
-  // Smart theme detection
-  private smartThemeEnabled = true;
-  private knownTokenColors = new Map<string, string>(); // base token type -> color
-  private predictedTokenColors = new Map<string, string>(); // predicted colors for unknown tokens
-  private colorPalette: Array<{ tokenType: string; color: string; luminance: number }> = [];
-  private paletteBuilt = false;
 
-  constructor(editor: AnyEditor, position: MinimapPosition, renderMode: MinimapRenderMode, offsetX: number, offsetY: number, sizePercent: number, smartThemeDetection: boolean = true) {
+  constructor(editor: AnyEditor, position: MinimapPosition, renderMode: MinimapRenderMode, offsetX: number, offsetY: number, sizePercent: number) {
     this.editor = editor;
     this.position = position;
     this.renderMode = renderMode;
     this.settingsOffsetX = offsetX;
     this.settingsOffsetY = offsetY;
     this.sizePercent = sizePercent;
-    this.smartThemeEnabled = smartThemeDetection;
 
     this.root = document.createElement('div');
     this.root.className = 'acode-minimap';
@@ -152,18 +143,6 @@ class MiniMap {
     this.visible = visible;
     this.root.style.display = visible ? '' : 'none';
     if (visible) this.scheduleRender();
-  }
-
-  public setSmartThemeDetection(enabled: boolean): void {
-    if (this.smartThemeEnabled === enabled) return;
-    this.smartThemeEnabled = enabled;
-    if (enabled) {
-      this.buildColorPalette();
-      this.predictUnknownTokenColors();
-    } else {
-      this.predictedTokenColors.clear();
-    }
-    this.scheduleRender();
   }
 
   private applyOffsets(): void {
@@ -294,192 +273,7 @@ class MiniMap {
     this.tokenColorCache.clear();
     this.domLineColorCache.clear();
     this.cmTagColorCache.clear();
-    this.knownTokenColors.clear();
-    this.predictedTokenColors.clear();
-    this.colorPalette = [];
-    this.paletteBuilt = false;
     this.lastThemeKey = '';
-  }
-
-  private getLuminance(color: string): number {
-    // Parse color and calculate relative luminance
-    const rgb = this.parseColor(color);
-    if (!rgb) return 0.5;
-    const [r, g, b] = rgb.map(v => {
-      v /= 255;
-      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-
-  private parseColor(color: string): [number, number, number] | null {
-    // Handle rgb/rgba
-    const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (rgbMatch) return [parseInt(rgbMatch[1]), parseInt(rgbMatch[2]), parseInt(rgbMatch[3])];
-    // Handle hex
-    const hexMatch = color.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-    if (hexMatch) return [parseInt(hexMatch[1], 16), parseInt(hexMatch[2], 16), parseInt(hexMatch[3], 16)];
-    // Handle named colors (basic)
-    const namedColors: Record<string, [number, number, number]> = {
-      'white': [255, 255, 255], 'black': [0, 0, 0], 'red': [255, 0, 0],
-      'green': [0, 128, 0], 'blue': [0, 0, 255], 'yellow': [255, 255, 0],
-      'cyan': [0, 255, 255], 'magenta': [255, 0, 255], 'gray': [128, 128, 128],
-      'grey': [128, 128, 128], 'orange': [255, 165, 0], 'purple': [128, 0, 128],
-      'pink': [255, 192, 203], 'brown': [165, 42, 42]
-    };
-    return namedColors[color.toLowerCase()] || null;
-  }
-
-  private buildColorPalette(): void {
-    if (this.paletteBuilt) return;
-    this.colorPalette = [];
-    this.knownTokenColors.clear();
-
-    // Collect known colors from tokenColorCache
-    for (const [tokenType, color] of this.tokenColorCache) {
-      const luminance = this.getLuminance(color);
-      this.colorPalette.push({ tokenType, color, luminance });
-      // Store base token type (first part before dot)
-      const baseType = tokenType.split('.')[0];
-      if (!this.knownTokenColors.has(baseType)) {
-        this.knownTokenColors.set(baseType, color);
-      }
-    }
-
-    // Also collect from cmTagColorCache
-    for (const [tagName, color] of this.cmTagColorCache) {
-      const luminance = this.getLuminance(color);
-      this.colorPalette.push({ tokenType: tagName, color, luminance });
-      if (!this.knownTokenColors.has(tagName)) {
-        this.knownTokenColors.set(tagName, color);
-      }
-    }
-
-    // Collect from domLineColorCache (sample some lines)
-    let sampleCount = 0;
-    for (const runs of this.domLineColorCache.values()) {
-      for (const run of runs) {
-        if (run.color && run.text.trim()) {
-          const luminance = this.getLuminance(run.color);
-          this.colorPalette.push({ tokenType: 'dom', color: run.color, luminance });
-          if (!this.knownTokenColors.has('dom')) {
-            this.knownTokenColors.set('dom', run.color);
-          }
-        }
-      }
-      if (++sampleCount > 50) break; // Sample first 50 lines
-    }
-
-    // Sort by luminance for better prediction
-    this.colorPalette.sort((a, b) => a.luminance - b.luminance);
-    this.paletteBuilt = true;
-  }
-
-  private findSimilarTokenType(unknownType: string): string | null {
-    const lowerUnknown = unknownType.toLowerCase();
-    
-    // Direct mapping for common token types
-    const typeMap: Record<string, string[]> = {
-      'variable': ['variable', 'identifier', 'name', 'var', 'local', 'parameter'],
-      'function': ['function', 'method', 'func', 'def', 'call'],
-      'keyword': ['keyword', 'control', 'statement', 'modifier'],
-      'string': ['string', 'template', 'char', 'character', 'quote'],
-      'number': ['number', 'integer', 'float', 'decimal', 'numeric'],
-      'comment': ['comment', 'doc', 'documentation'],
-      'operator': ['operator', 'op', 'symbol', 'punctuation'],
-      'type': ['type', 'class', 'interface', 'typename', 'classname'],
-      'property': ['property', 'field', 'member', 'attribute', 'prop'],
-      'constant': ['constant', 'const', 'enum', 'static'],
-      'tag': ['tag', 'element', 'html', 'xml'],
-      'attribute': ['attribute', 'attr'],
-      'namespace': ['namespace', 'module', 'import', 'export'],
-      'regexp': ['regexp', 'regex', 'pattern'],
-      'meta': ['meta', 'annotation', 'decorator', 'preprocessor'],
-      'invalid': ['invalid', 'error', 'illegal'],
-      'heading': ['heading', 'header', 'title'],
-      'link': ['link', 'url', 'uri'],
-      'label': ['label', 'goto'],
-      'literal': ['literal', 'value'],
-      'boolean': ['bool', 'boolean', 'true', 'false'],
-      'null': ['null', 'nil', 'none', 'undefined'],
-      'operatorKeyword': ['operatorkeyword'],
-      'self': ['self', 'this', 'super'],
-      'definitionKeyword': ['definitionkeyword'],
-      'moduleKeyword': ['modulekeyword'],
-      'controlKeyword': ['controlkeyword'],
-    };
-
-    // Check if unknown type contains any known category
-    for (const [category, keywords] of Object.entries(typeMap)) {
-      for (const kw of keywords) {
-        if (lowerUnknown.includes(kw)) {
-          // Find a known token of this category
-          for (const knownType of this.knownTokenColors.keys()) {
-            const knownLower = knownType.toLowerCase();
-            for (const kw2 of keywords) {
-              if (knownLower.includes(kw2)) return knownType;
-            }
-          }
-          return category;
-        }
-      }
-    }
-
-    // Fallback: find any known token with similar name
-    for (const knownType of this.knownTokenColors.keys()) {
-      const knownLower = knownType.toLowerCase();
-      // Check for common substrings
-      if (lowerUnknown.length > 3 && knownLower.length > 3) {
-        if (knownLower.includes(lowerUnknown) || lowerUnknown.includes(knownLower)) {
-          return knownType;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  private predictUnknownTokenColors(): void {
-    if (!this.smartThemeEnabled) return;
-    this.buildColorPalette();
-    if (this.colorPalette.length === 0) return;
-
-    this.predictedTokenColors.clear();
-
-    // Get all unique token types we've encountered (from cache keys)
-    const allTokenTypes = new Set<string>();
-    for (const key of this.tokenColorCache.keys()) {
-      allTokenTypes.add(key);
-    }
-    for (const key of this.cmTagColorCache.keys()) {
-      allTokenTypes.add(key);
-    }
-
-    // For each unknown token type, predict its color
-    for (const tokenType of allTokenTypes) {
-      if (this.tokenColorCache.has(tokenType) || this.cmTagColorCache.has(tokenType)) continue;
-      if (this.predictedTokenColors.has(tokenType)) continue;
-
-      // Try to find similar known token type
-      const similarType = this.findSimilarTokenType(tokenType);
-      if (similarType && this.knownTokenColors.has(similarType)) {
-        this.predictedTokenColors.set(tokenType, this.knownTokenColors.get(similarType)!);
-        continue;
-      }
-
-      // Fallback: predict based on luminance distribution
-      // Use median luminance color from palette
-      const medianIdx = Math.floor(this.colorPalette.length / 2);
-      const predictedColor = this.colorPalette[medianIdx]?.color;
-      if (predictedColor) {
-        this.predictedTokenColors.set(tokenType, predictedColor);
-      }
-    }
-  }
-
-  private getPredictedColor(tokenType: string): string | null {
-    if (!this.smartThemeEnabled) return null;
-    return this.predictedTokenColors.get(tokenType) || null;
   }
 
   private ensureMounted(): void {
@@ -694,17 +488,7 @@ class MiniMap {
     const color = window.getComputedStyle(probe).color || '';
     probe.remove();
 
-    if (color) {
-      this.tokenColorCache.set(key, color);
-      // Update known colors for smart prediction
-      if (this.smartThemeEnabled) {
-        const baseType = tokenClass.split(' ')[0].replace('tok-', '');
-        if (!this.knownTokenColors.has(baseType)) {
-          this.knownTokenColors.set(baseType, color);
-          this.paletteBuilt = false; // Rebuild palette with new color
-        }
-      }
-    }
+    if (color) this.tokenColorCache.set(key, color);
     return color || null;
   }
 
@@ -804,20 +588,6 @@ class MiniMap {
         }
       }
     } catch {}
-
-    // 4) Smart theme detection: predict color based on known token colors
-    if (this.smartThemeEnabled) {
-      // Try to predict using node name
-      const predicted = this.getPredictedColor(name);
-      if (predicted) return predicted;
-      // Try base token class
-      const baseClass = this.getTokenClassForNodeName(name);
-      if (baseClass) {
-        const baseType = baseClass.replace('tok-', '');
-        const predicted2 = this.getPredictedColor(baseType);
-        if (predicted2) return predicted2;
-      }
-    }
 
     return null;
   }
@@ -941,15 +711,6 @@ class MiniMap {
     }
     probe.remove();
     this.tokenColorCache.set(tokenType, color);
-
-    // Update known colors for smart prediction
-    if (this.smartThemeEnabled && color !== fallback) {
-      const baseType = tokenType.split('.')[0];
-      if (!this.knownTokenColors.has(baseType)) {
-        this.knownTokenColors.set(baseType, color);
-        this.paletteBuilt = false;
-      }
-    }
     return color;
   }
 
@@ -994,84 +755,6 @@ class MiniMap {
     const drawHeight = Math.max(minHeight, Math.min(maxHeight, contentDrawHeight));
 
     return { totalLines, viewportHeight, scrollTop, contentHeight, lineHeight, width, drawHeight };
-  }
-
-  private applySmartColorsToLine(line: string, defaultColor: string): Array<{ text: string; color: string }> {
-    const runs: Array<{ text: string; color: string }> = [];
-    
-    // Common patterns with their token type categories
-    const patterns: Array<{ regex: RegExp; tokenType: string }> = [
-      { regex: /\/\/.*$/, tokenType: 'comment' },
-      { regex: /\/\*[\s\S]*?\*\//, tokenType: 'comment' },
-      { regex: /"(?:[^"\\]|\\.)*"/g, tokenType: 'string' },
-      { regex: /'(?:[^'\\]|\\.)*'/g, tokenType: 'string' },
-      { regex: /`(?:[^`\\]|\\.)*`/g, tokenType: 'string' },
-      { regex: /\b\d+\.?\d*\b/g, tokenType: 'number' },
-      { regex: /\b(true|false|null|undefined|None|nil)\b/g, tokenType: 'boolean' },
-      { regex: /\b(function|def|fn|func|method)\b/g, tokenType: 'function' },
-      { regex: /\b(class|interface|type|struct|enum)\b/g, tokenType: 'type' },
-      { regex: /\b(if|else|for|while|switch|case|break|continue|return|try|catch|finally|throw)\b/g, tokenType: 'keyword' },
-      { regex: /\b(var|let|const|val|var|final)\b/g, tokenType: 'keyword' },
-      { regex: /\b(this|self|super)\b/g, tokenType: 'self' },
-      { regex: /\b(import|export|from|require|include|use)\b/g, tokenType: 'namespace' },
-      { regex: /\b(public|private|protected|static|async|await|override|abstract)\b/g, tokenType: 'modifier' },
-      { regex: /[+\-*/%=<>!&|^~?:]+/g, tokenType: 'operator' },
-      { regex: /[{}[\](),;.]+/g, tokenType: 'punctuation' },
-      { regex: /\b([A-Za-z_$][A-Za-z0-9_$]*)\b/g, tokenType: 'variable' },
-    ];
-
-    // Sort matches by position
-    const matches: Array<{ start: number; end: number; tokenType: string; text: string }> = [];
-    
-    for (const { regex, tokenType } of patterns) {
-      let match;
-      while ((match = regex.exec(line)) !== null) {
-        matches.push({
-          start: match.index,
-          end: match.index + match[0].length,
-          tokenType,
-          text: match[0]
-        });
-        if (!regex.global) break;
-      }
-    }
-
-    // Sort by start position, then by length (longer first for overlapping)
-    matches.sort((a, b) => a.start - b.start || b.end - a.end - (a.end - a.start));
-
-    // Merge overlapping matches, preferring more specific token types
-    const merged: Array<{ start: number; end: number; tokenType: string; text: string }> = [];
-    for (const match of matches) {
-      let overlaps = false;
-      for (const existing of merged) {
-        if (match.start < existing.end && match.end > existing.start) {
-          overlaps = true;
-          break;
-        }
-      }
-      if (!overlaps) {
-        merged.push(match);
-      }
-    }
-
-    // Sort merged by position
-    merged.sort((a, b) => a.start - b.start);
-
-    // Build runs
-    let lastEnd = 0;
-    for (const match of merged) {
-      if (match.start > lastEnd) {
-        runs.push({ text: line.slice(lastEnd, match.start), color: defaultColor });
-      }
-      const predictedColor = this.getPredictedColor(match.tokenType);
-      runs.push({ text: match.text, color: predictedColor || defaultColor });
-      lastEnd = match.end;
-    }
-    if (lastEnd < line.length) {
-      runs.push({ text: line.slice(lastEnd), color: defaultColor });
-    }
-
-    return runs.length > 0 ? runs : [{ text: line, color: defaultColor }];
   }
 
   private render(): void {
@@ -1187,21 +870,13 @@ class MiniMap {
         continue;
       }
 
-      // 4) Plain fallback with smart theme detection
+      // 4) Plain fallback
       const line = this.getLineText(lineIndex);
       if (!line) continue;
-      const processedLine = line.replace(/\t/g, '  ').slice(0, maxChars);
-      
-      if (this.smartThemeEnabled && this.colorPalette.length > 0) {
-        // Try to apply predicted colors to common patterns in the line
-        const runs = this.applySmartColorsToLine(processedLine, defaultColor);
-        this.drawRuns(ctx, runs, paddingX, y, rowHeight, charWidth, maxChars, cssWidth, defaultColor);
-      } else {
-        const chunk = processedLine;
-        ctx.fillStyle = defaultColor;
-        ctx.globalAlpha = 0.55;
-        this.drawTextBlocks(ctx, chunk, paddingX, y, charWidth, rowHeight, fontSize);
-      }
+      const chunk = line.replace(/\t/g, '  ').slice(0, maxChars);
+      ctx.fillStyle = defaultColor;
+      ctx.globalAlpha = 0.55;
+      this.drawTextBlocks(ctx, chunk, paddingX, y, charWidth, rowHeight, fontSize);
     }
 
     ctx.restore();
@@ -1485,9 +1160,6 @@ class MiniMapPlugin {
       if (pluginSettings?.visibilityMode === 'always' || pluginSettings?.visibilityMode === 'button') {
         this.settings.visibilityMode = pluginSettings.visibilityMode;
       }
-      if (pluginSettings?.smartThemeDetection !== undefined) {
-        this.settings.smartThemeDetection = pluginSettings.smartThemeDetection === true || pluginSettings.smartThemeDetection === 'true';
-      }
     } catch {
       // fallback
       try {
@@ -1501,9 +1173,6 @@ class MiniMapPlugin {
         if (saved && ('size' in saved)) this.settings.size = this.normalizeSize(saved.size, this.settings.size);
         if (saved?.visibilityMode === 'always' || saved?.visibilityMode === 'button') {
           this.settings.visibilityMode = saved.visibilityMode;
-        }
-        if (saved?.smartThemeDetection !== undefined) {
-          this.settings.smartThemeDetection = saved.smartThemeDetection === true || saved.smartThemeDetection === 'true';
         }
       } catch {}
     }
@@ -1520,7 +1189,6 @@ class MiniMapPlugin {
       settingsApi.value[plugin.id].offsetY = this.settings.offsetY;
       settingsApi.value[plugin.id].size = this.settings.size;
       settingsApi.value[plugin.id].visibilityMode = this.settings.visibilityMode;
-      settingsApi.value[plugin.id].smartThemeDetection = this.settings.smartThemeDetection;
       settingsApi.update?.(false);
     } catch {
       // ignore
@@ -1646,7 +1314,7 @@ class MiniMapPlugin {
     }
 
     try {
-      this.minimap = new MiniMap(editor, this.settings.position, this.settings.renderMode, this.settings.offsetX, this.settings.offsetY, this.settings.size, this.settings.smartThemeDetection);
+      this.minimap = new MiniMap(editor, this.settings.position, this.settings.renderMode, this.settings.offsetX, this.settings.offsetY, this.settings.size);
       this.applyVisibility();
       this.retryCount = 0;
       console.log('[MiniMap] Attached to editor', {
@@ -1722,11 +1390,6 @@ class MiniMapPlugin {
       this.applyVisibility();
       this.saveSettings();
     }
-    if (key === 'smartThemeDetection') {
-      this.settings.smartThemeDetection = value === true || value === 'true';
-      this.minimap?.setSmartThemeDetection(this.settings.smartThemeDetection);
-      this.saveSettings();
-    }
   }
 
   public getSettings(): any {
@@ -1791,12 +1454,6 @@ class MiniMapPlugin {
             ['always', 'Always visible'],
             ['button', 'Toggle with side button']
           ] as [string, string][]
-        },
-        {
-          key: 'smartThemeDetection',
-          text: 'Smart theme colour detection',
-          value: this.settings.smartThemeDetection,
-          info: 'Predict colours for unknown syntax elements based on known theme colours. When enabled, the minimap learns colours from visible tokens and applies them to similar elements.',
         }
       ],
       cb: (key: string, value: unknown) => {
